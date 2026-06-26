@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recursive Coding Agents · field notes</title>
+<meta name="description" content="Applying Recursive Language Model (RLM) principles to coding-agent workflows: bindings discipline, bounded recursion, the six dynamic-workflow patterns, and the RLM rubric." />
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#11151a; --panel-2:#0e1216; --line:#1d242c;
+    --ink:#e7edf3; --dim:#9fb0bf; --faint:#8b9aa9;
+    --acc:#6ee7b7; --acc-2:#7dd3fc; --warn:#fca5a5; --mag:#c4b5fd;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(900px 500px at 80% -10%,rgba(125,211,252,.08),transparent),
+                     radial-gradient(700px 400px at 0% 0%,rgba(110,231,183,.06),transparent);
+  }
+  a{color:var(--acc-2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  /* in-content links carry a persistent underline (not color-only) */
+  section a,footer a,.lede a{text-decoration:underline;text-underline-offset:2px}
+  :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px}
+
+  /* header */
+  header{padding:84px 0 40px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);margin:0 0 18px}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.04;margin:0 0 18px;letter-spacing:-.02em;font-weight:700}
+  h1 .glow{color:var(--acc)}
+  .lede{font-size:clamp(17px,2.4vw,21px);color:var(--dim);max-width:64ch;margin:0}
+  .meta{margin-top:26px;font-family:var(--mono);font-size:13px;color:var(--faint);display:flex;gap:18px;flex-wrap:wrap}
+  .meta b{color:var(--dim);font-weight:500}
+
+  /* recursion motif */
+  .motif{font-family:var(--mono);font-size:13px;color:var(--faint);margin:30px 0 0;white-space:pre;overflow-x:auto;border-left:2px solid var(--line);padding-left:16px}
+  .motif b{color:var(--acc)}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:5;background:rgba(11,13,16,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;gap:22px;overflow-x:auto;padding-top:14px;padding-bottom:14px;font-family:var(--mono);font-size:13px}
+  nav a{color:var(--dim);white-space:nowrap}
+  nav a:hover{color:var(--ink);text-decoration:none}
+
+  section{padding:54px 0;border-bottom:1px solid var(--line)}
+  .kicker{font-size:13px;font-family:var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+  h2{font-size:clamp(22px,3.4vw,30px);margin:0 0 18px;letter-spacing:-.01em;font-weight:650}
+  p{color:var(--dim)}
+  .lead{color:var(--ink);font-size:18px}
+
+  ul{padding-left:0;list-style:none;margin:18px 0}
+  li{position:relative;padding-left:24px;margin:9px 0;color:var(--dim)}
+  li::before{content:"→";position:absolute;left:0;color:var(--acc);font-family:var(--mono)}
+  strong{color:var(--ink);font-weight:600}
+  em{color:var(--mag);font-style:normal}
+
+  /* cards */
+  .grid{display:grid;gap:14px;margin-top:22px}
+  @media(min-width:640px){.grid.two{grid-template-columns:1fr 1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .card h4{margin:0 0 6px;font-size:17px;color:var(--ink)}
+  .card .tag{font-family:var(--mono);font-size:11.5px;color:var(--acc);letter-spacing:.05em}
+  .card p{margin:8px 0 0;font-size:14.5px}
+
+  /* table */
+  .tscroll{overflow-x:auto;margin:20px 0 0;-webkit-overflow-scrolling:touch}
+  .tbl{width:100%;border-collapse:collapse;font-size:14.5px;min-width:540px}
+  .tbl th,.tbl td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  .tbl th{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500}
+  .tbl td code{color:var(--acc-2)}
+  .tbl tr:hover td{background:var(--panel-2)}
+
+  /* code */
+  pre{background:#0a0c0f;border:1px solid var(--line);border-radius:12px;padding:18px 20px;overflow-x:auto;margin:18px 0;position:relative}
+  code{font-family:var(--mono);font-size:13.5px}
+  pre code{color:#cdd9e3;line-height:1.7}
+  .c-kw{color:var(--mag)} .c-fn{color:var(--acc-2)} .c-str{color:var(--acc)} .c-com{color:var(--faint)} .c-num{color:var(--warn)}
+  .copy{position:absolute;top:10px;right:10px;font-family:var(--mono);font-size:11px;color:var(--faint);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 9px;cursor:pointer}
+  .copy:hover{color:var(--acc);border-color:var(--acc)}
+
+  /* numbered rubric */
+  ol.rubric{counter-reset:r;list-style:none;padding:0;margin:20px 0;display:grid;gap:10px}
+  ol.rubric li{counter-increment:r;padding:14px 16px 14px 54px;background:var(--panel);border:1px solid var(--line);border-radius:11px}
+  ol.rubric li::before{content:counter(r);position:absolute;left:14px;top:13px;width:26px;height:26px;display:grid;place-items:center;background:#16202a;color:var(--acc);border:1px solid var(--line);border-radius:7px;font-family:var(--mono);font-size:13px}
+
+  .note{background:linear-gradient(180deg,rgba(252,165,165,.06),transparent);border:1px solid #3a2a2c;border-left:3px solid var(--warn);border-radius:10px;padding:14px 18px;margin:20px 0;font-size:14.5px}
+  .note b{color:var(--warn)}
+
+  .steps{counter-reset:s;list-style:none;padding:0}
+  .steps li{counter-increment:s;padding-left:40px;margin:14px 0}
+  .steps li::before{content:counter(s);left:0;top:0;color:var(--bg);background:var(--acc);width:24px;height:24px;display:grid;place-items:center;border-radius:6px;font-family:var(--mono);font-size:13px;font-weight:700}
+
+  footer{padding:48px 0 80px;color:var(--faint);font-family:var(--mono);font-size:13px}
+  footer a{color:var(--dim)}
+  .kbd{font-family:var(--mono);font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--dim)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="eyebrow">Field notes · recursive coding agents</p>
+    <h1>Treat context as an <span class="glow">environment</span>, not a window.</h1>
+    <p class="lede">Adapting Recursive Language Model principles to real coding-agent workflows — keep large data on disk, delegate slices to fresh agents, and let only declared outputs cross back.</p>
+    <div class="meta">
+      <span><b>source</b> R. Weitekamp · AI Engineer</span>
+      <span><b>basis</b> RLM — Zhang &amp; Khattab, MIT</span>
+      <span><b>status</b> shipped as harness skills</span>
+    </div>
+    <div class="motif" role="img" aria-label="Recursion tree: a root agent at depth 0 orchestrates without reading raw context; a child agent at depth 1 reads files and returns a declared output; depth-1 is enough in practice.">root  <b>agent</b>(slice)        depth 0   orchestrates, never reads raw context
+ └─ <b>agent</b>(sub-slice)    depth 1   reads files, returns declared output
+      └─ FINAL(answer)             depth-1 is enough in practice</div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#principle">principle</a>
+  <a href="#bindings">bindings</a>
+  <a href="#guardrails">guardrails</a>
+  <a href="#patterns">6 patterns</a>
+  <a href="#rubric">rubric</a>
+  <a href="#projects">projects</a>
+  <a href="#skills">skills</a>
+  <a href="#deploy">deploy</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="principle">
+  <p class="kicker">00 · The one principle</p>
+  <h2>Context-as-environment</h2>
+  <p class="lead">A long prompt is an external environment the model decomposes programmatically — not tokens to cram into attention. Accuracy rots as input grows even inside the nominal window; the fix is to never load it.</p>
+  <ul>
+    <li>Externalize big context as filesystem / REPL state — expose <strong>metadata</strong> (len, type, head), not tokens.</li>
+    <li>Agents <code>grep</code> / <code>sed</code> / <code>split</code> against files instead of pasting content.</li>
+    <li>Delegate slices to fresh agent calls. <strong>Depth-1 self-delegation is enough</strong> — the RLM paper, DSPy, and ypi all cap effective recursion at one level.</li>
+    <li>Sub-agents return <em>compressed summaries</em> — never raw transcripts.</li>
+  </ul>
+</section>
+
+<section id="bindings">
+  <p class="kicker">01 · Highest-leverage rule</p>
+  <h2>Bindings discipline</h2>
+  <p>A sub-agent's full transcript must never re-enter the parent. Only <em>declared outputs</em> cross the boundary. In a workflow, that means a <code>schema</code> — the script holds intermediate state in variables, off-context.</p>
+  <pre><button type="button" class="copy" aria-label="Copy code to clipboard">copy</button><code><span class="c-com">// GOOD — declared output only</span>
+<span class="c-kw">const</span> finding = <span class="c-kw">await</span> <span class="c-fn">agent</span>(prompt, { schema: FINDING_SCHEMA });
+<span class="c-com">// finding is a typed object; the agent's reasoning never touches this context.</span>
+
+<span class="c-com">// BAD — prose dump re-read by the next stage verbatim</span>
+<span class="c-kw">const</span> blob = <span class="c-kw">await</span> <span class="c-fn">agent</span>(prompt);              <span class="c-com">// whole transcript-as-string</span>
+<span class="c-kw">const</span> next = <span class="c-kw">await</span> <span class="c-fn">agent</span>(<span class="c-str">`Given: ${blob} ...`</span>); <span class="c-com">// pollutes child too</span></code></pre>
+  <p>Rule of thumb: if you paste a sub-agent's output into the next prompt unchanged, you broke bindings discipline. Extract the fields first.</p>
+</section>
+
+<section id="guardrails">
+  <p class="kicker">02 · Safety envelope</p>
+  <h2>Bounded recursion</h2>
+  <p>Any recursive or background fan-out needs five caps. The runtime enforces <strong>16 concurrent / 1000 total</strong> agents; you own the rest.</p>
+  <pre><button type="button" class="copy" aria-label="Copy code to clipboard">copy</button><code><span class="c-kw">const</span> MAX_DEPTH  = args?.maxDepth ?? <span class="c-num">1</span>;   <span class="c-com">// depth-1 usually enough; >2 rarely pays</span>
+<span class="c-kw">const</span> MAX_CALLS  = <span class="c-num">40</span>;                  <span class="c-com">// runaway backstop, independent of 1000 cap</span>
+<span class="c-kw">const</span> MIN_BUDGET = <span class="c-num">50_000</span>;              <span class="c-com">// stop looping below this many output tokens</span>
+<span class="c-kw">let</span> calls = <span class="c-num">0</span>;
+
+<span class="c-kw">function</span> <span class="c-fn">canRecurse</span>(depth){
+  <span class="c-kw">if</span> (depth >= MAX_DEPTH) <span class="c-kw">return</span> <span class="c-num">false</span>;
+  <span class="c-kw">if</span> (calls >= MAX_CALLS) <span class="c-kw">return</span> <span class="c-num">false</span>;
+  <span class="c-kw">if</span> (budget.total && budget.<span class="c-fn">remaining</span>() &lt; MIN_BUDGET) <span class="c-kw">return</span> <span class="c-num">false</span>;
+  <span class="c-kw">return</span> <span class="c-num">true</span>;
+}</code></pre>
+  <div class="grid two">
+    <div class="card"><span class="tag">depth · calls</span><h4>Hard counters</h4><p>Cap self-delegation and total dispatches before the runtime's limits ever bite.</p></div>
+    <div class="card"><span class="tag">budget</span><h4>Token-bounded loops</h4><p>Guard on <code>budget.total && remaining()&gt;MIN</code>. Without a <code>+Nk</code> directive, <code>remaining()</code> is <code>Infinity</code> — the <code>budget.total</code> guard is mandatory.</p></div>
+    <div class="card"><span class="tag">timeout</span><h4>Wall-clock</h4><p>Pass explicit <code>timeout</code> for shell/external work. Never rely on defaults.</p></div>
+    <div class="card"><span class="tag">PATH</span><h4>Preconditions</h4><p>Assert required CLIs / MCP servers exist <em>before</em> dispatch. Fail fast in the orchestrator, not in a doomed child.</p></div>
+  </div>
+</section>
+
+<section id="patterns">
+  <p class="kicker">03 · Orchestration recipes</p>
+  <h2>The six dynamic-workflow patterns</h2>
+  <p>Pick one or compose. Each maps to <code>pipeline()</code> / <code>parallel()</code> / a loop.</p>
+  <div class="tscroll"><table class="tbl">
+    <thead><tr><th>Pattern</th><th>Shape</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Classify-and-act</strong></td><td>classifier → route per type</td><td>triage / backlog</td></tr>
+      <tr><td><strong>Fan-out-and-synthesize</strong></td><td>one agent per unit → merge</td><td>research, audits, parallel sweeps</td></tr>
+      <tr><td><strong>Adversarial verification</strong></td><td>separate agent verifies each output vs rubric</td><td>quality-critical — the default verify stage</td></tr>
+      <tr><td><strong>Generate-and-filter</strong></td><td>many candidates → prune by rubric</td><td>brainstorm, naming, design options</td></tr>
+      <tr><td><strong>Tournament</strong></td><td>N approaches, pairwise judge → winner</td><td>hard single-answer; ranking 1000+ rows</td></tr>
+      <tr><td><strong>Loop-until-done</strong></td><td>spawn until stop condition, not fixed count</td><td>open-ended sweeps of unknown scope</td></tr>
+    </tbody>
+  </table></div>
+  <p>Make adversarial verification the norm: spawn an independent skeptic prompted to <em>refute</em> each finding; keep it only if it survives. High-stakes → three verifiers with distinct lenses, majority rules.</p>
+</section>
+
+<section id="rubric">
+  <p class="kicker">04 · Is it actually recursive?</p>
+  <h2>The 5-point RLM rubric</h2>
+  <p>Score a workflow against these. The decisive one is <strong>#4</strong> — a hardcoded map-reduce is <em>not</em> an RLM.</p>
+  <ol class="rubric">
+    <li><strong>Executable environment</strong> exists — the script runtime / REPL / shell.</li>
+    <li><strong>Prompt externalized</strong> — context lives as a file or variable, not pasted inline.</li>
+    <li><strong>Code calls the model</strong> — orchestration is code, not turn-by-turn vibes.</li>
+    <li><strong>Model picks the decomposition</strong> — a scout agent <em>emits</em> the work-list; it is not a static array baked into the script.</li>
+    <li><strong>State stays symbolic</strong> — held in variables / files, not accumulated in one context window.</li>
+  </ol>
+  <p>Fix the anti-pattern — replace the hardcoded list with a scout stage:</p>
+  <pre><button type="button" class="copy" aria-label="Copy code to clipboard">copy</button><code><span class="c-com">// hardcoded (map-reduce, fails #4):</span>
+<span class="c-kw">const</span> ITEMS = [<span class="c-str">'auth'</span>, <span class="c-str">'billing'</span>, <span class="c-str">'search'</span>];
+
+<span class="c-com">// dynamic decomposition (true RLM move):</span>
+<span class="c-kw">const</span> { items } = <span class="c-kw">await</span> <span class="c-fn">agent</span>(
+  <span class="c-str">"Scan src/routes and return endpoints to audit as {items:[...]}."</span>,
+  { schema: WORKLIST_SCHEMA }
+);</code></pre>
+</section>
+
+<section id="projects">
+  <p class="kicker">05 · The landscape</p>
+  <h2>Verified projects</h2>
+  <div class="tscroll"><table class="tbl">
+    <thead><tr><th>Project</th><th>What</th><th>Steal</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://alexzhang13.github.io/blog/2025/rlm/">RLM paper</a></td><td>Prompt as a Python REPL variable; root LM slices &amp; delegates</td><td>metadata-first context; cheap-sub / expensive-root split</td></tr>
+      <tr><td><a href="https://dspy.ai/api/modules/RLM/">dspy.RLM</a></td><td>Production module, <code>sub_lm</code> + swappable interpreter</td><td>drop-in "answer over a huge corpus" step; <code>trajectory</code> as eval</td></tr>
+      <tr><td><a href="https://github.com/rawwerks/ypi">ypi / pi-recursive</a></td><td>One <code>rlm_query</code> tool spawns a same-prompt child Pi</td><td>single self-similar <code>recurse()</code> tool + 5 guardrails</td></tr>
+      <tr><td><a href="https://github.com/openprose/prose">OpenProse</a></td><td><code>.prose.md</code> the agent compiles; Requires/Ensures/Tools</td><td>bindings discipline; tools-as-verified-preconditions</td></tr>
+      <tr><td><a href="https://github.com/ax-llm/ax">Ax</a></td><td>DSPy-for-TS; typed signatures, lazy tool schemas</td><td>typed contract between agent layers; discovery-based tools</td></tr>
+      <tr><td><a href="https://github.com/openprose/unix-rlm">unix-rlm</a></td><td>RLM in pure bash, filesystem = variable store</td><td>filesystem-as-heap for long-context work</td></tr>
+      <tr><td><a href="https://claude.com/blog/a-harness-for-every-task-dynamic-workflows-in-claude-code">Dynamic workflows</a></td><td>Claude Code's scripted subagent runtime</td><td>the six patterns, used deliberately</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>Claims, corrected.</b> The talk was loose. Lead author is <strong>Alex L. Zhang</strong> (not "Zeng"). Effective recursion is <strong>depth-1</strong>, not arbitrary. The "8B beats Opus/GPT-5" framing is wrong: the blog uses GPT-5 and GPT-5-mini (no 8B model), and its headline result is that the smaller, cheaper <strong>RLM(GPT-5-mini) beats GPT-5</strong> on long-context tasks — a win from leveraging a smaller backbone, not from being model-size-agnostic. "Claude Code is an RLM" is commentary; the actual feature is dynamic workflows.</div>
+</section>
+
+<section id="skills">
+  <p class="kicker">06 · What shipped</p>
+  <h2>Two harness skills</h2>
+  <div class="grid two">
+    <div class="card">
+      <span class="tag">~/.claude/skills/workflow-conventions</span>
+      <h4>workflow-conventions</h4>
+      <p>The rules above as a triggerable skill — principle, bindings, guardrails, the six patterns, the rubric — plus <code>template.workflow.js</code>: a runnable scaffold wiring scout → pipeline(review, verify) → synthesize.</p>
+    </div>
+    <div class="card">
+      <span class="tag">~/.claude/skills/golden-session</span>
+      <h4>golden-session</h4>
+      <p>Turns a successful session into a reusable workflow. Reads the transcript with code (never pastes it), extracts the durable spine, abstracts specifics into <code>args</code>, picks patterns, emits <code>.claude/workflows/&lt;name&gt;.js</code>.</p>
+    </div>
+  </div>
+  <p>Reconstruct any session's spine without loading the transcript:</p>
+  <pre><button type="button" class="copy" aria-label="Copy code to clipboard">copy</button><code><span class="c-com"># tool calls that moved the work forward, in order</span>
+python3 -c <span class="c-str">"import json
+for l in open('SESSION.jsonl'):
+    d=json.loads(l)
+    if d.get('type')!='assistant': continue
+    for b in (d.get('message',{}).get('content') or []):
+        if isinstance(b,dict) and b.get('type')=='tool_use': print(b['name'])"</span></code></pre>
+</section>
+
+<section id="deploy">
+  <p class="kicker">07 · Run it yourself</p>
+  <h2>Deploy this page</h2>
+  <p>This is a single self-contained <code>index.html</code> — no build step. Two ways onto GitHub Pages:</p>
+  <ol class="steps">
+    <li><strong>Settings → Pages:</strong> push to a repo, set <em>Source: Deploy from a branch</em>, branch <span class="kbd">main</span> / folder <span class="kbd">/ (root)</span>. Done.</li>
+    <li><strong>Or Actions:</strong> the bundled <code>.github/workflows/pages.yml</code> deploys on every push to <span class="kbd">main</span> — set <em>Source: GitHub Actions</em>.</li>
+  </ol>
+  <pre><button type="button" class="copy" aria-label="Copy code to clipboard">copy</button><code><span class="c-fn">git</span> init && <span class="c-fn">git</span> add -A && <span class="c-fn">git</span> commit -m <span class="c-str">"docs site"</span>
+<span class="c-fn">git</span> branch -M main
+<span class="c-fn">git</span> remote add origin git@github.com:USER/REPO.git
+<span class="c-fn">git</span> push -u origin main
+<span class="c-com"># then enable Pages in repo Settings → Pages</span></code></pre>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <p>Recurse responsibly. · Single-file docs, no dependencies, no tracking.</p>
+  <p><a href="#principle">↑ back to top</a></p>
+</footer>
+
+<script>
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var code=btn.parentElement.querySelector('code').innerText;
+      navigator.clipboard.writeText(code).then(function(){
+        var t=btn.textContent;btn.textContent='copied';
+        setTimeout(function(){btn.textContent=t;},1200);
+      });
+    });
+  });
+</script>
+</body>
+</html>
